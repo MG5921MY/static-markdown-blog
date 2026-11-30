@@ -222,14 +222,27 @@ INIT_MODE=force docker compose up -d --build    # 强制重新初始化
 
 局域网访问：`http://你的IP:8110`（端口可在 docker-compose.yml 中修改）。
 
-### npm（开发中）
+### tarball 安装（推荐）
+
+从 GitHub Release 直接安装最新版：
 
 ```bash
-npm install -g static-markdown-blog
+npm install -g https://github.com/MG5921MY/static-markdown-blog/releases/latest/download/static-markdown-blog.tgz
 mkdir my-blog && cd my-blog
 blog init
 blog build
 blog serve
+```
+
+指定版本：将 URL 中 `latest/download/static-markdown-blog.tgz` 替换为
+`download/v1.5.0/static-markdown-blog-1.5.0.tgz`。
+
+### npm（开发中）
+
+npmjs 注册流程仍在进行中，完成后可用：
+
+```bash
+npm install -g static-markdown-blog
 ```
 
 ### 通用静态托管

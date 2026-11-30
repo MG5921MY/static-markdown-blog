@@ -181,14 +181,28 @@ INIT_MODE=force docker compose up -d --build    # Force reinitialize
 
 LAN access: `http://YOUR_IP:8110` (port can be changed in docker-compose.yml).
 
-### npm (in development)
+### tarball install (recommended)
+
+Install the latest release directly from GitHub:
 
 ```bash
-npm install -g static-markdown-blog
+npm install -g https://github.com/MG5921MY/static-markdown-blog/releases/latest/download/static-markdown-blog.tgz
 mkdir my-blog && cd my-blog
 blog init
 blog build
 blog serve
+```
+
+For a specific version, replace
+`latest/download/static-markdown-blog.tgz` with
+`download/v1.5.0/static-markdown-blog-1.5.0.tgz`.
+
+### npm (in development)
+
+npmjs registration is still in progress; once available:
+
+```bash
+npm install -g static-markdown-blog
 ```
 
 ### Any Static Host

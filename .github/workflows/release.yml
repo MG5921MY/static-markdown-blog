@@ -1,0 +1,36 @@
+name: Release Package
+
+# 打 v* tag 即自动：npm pack → 生成固定名附件 → 创建 Release 并上传
+# 固定附件名 static-markdown-blog.tgz 供 /releases/latest/download/ 动态下载
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Pack tarball
+        run: |
+          npm pack
+          cp static-markdown-blog-*.tgz static-markdown-blog.tgz
+          ls -lh *.tgz
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            static-markdown-blog.tgz
+            static-markdown-blog-*.tgz
+          generate_release_notes: true
