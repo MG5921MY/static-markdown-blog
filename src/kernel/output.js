@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { marked } = require('../../res/vendor/marked.min.js');
 const { jsonForHtmlScript } = require('./html-json');
+const { lazyImages } = require('./html-transform');
 
 function ensureDir(dirPath) { fs.mkdirSync(dirPath, { recursive: true }); }
 
@@ -138,7 +139,7 @@ function buildPagesContent(pagesMap, siteRoot) {
       if (!fs.existsSync(sourcePath)) continue;
       const raw = fs.readFileSync(sourcePath, 'utf8');
       const body = raw.replace(/^---[\s\S]*?---\n?/, '').trim();
-      page.content = marked(body, { gfm: true, breaks: true });
+      page.content = lazyImages(marked(body, { gfm: true, breaks: true }));
       page.renderedToHtml = true;
     }
 

@@ -117,6 +117,105 @@ function testAuditHardening() {
   assert(map.get('missing') === undefined, 'neighbor map: missing id is undefined (callers continue)');
 }
 
+// ── Test: 分页组件与页面接入（前端契约，静态断言）──────
+// 说明：分页是浏览器侧行为，Node 测试以「文件级契约」锁定：
+// 组件入口、条件渲染、接入点、i18n 与构建复制清单。
+function testPaginationComponent() {
+  console.log('\n[Pagination Component]');
+  const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+
+  const component = read('src/client/pagination.js');
+  assert(
+    component.includes('BlogPagination') && component.includes('ui.firstPage') && component.includes('ui.lastPage'),
+    'pagination.js: exposes BlogPagination with first/last labels'
+  );
+  assert(
+    component.includes('windowStart > 1') && component.includes('end < totalPages'),
+    'pagination.js: first/last buttons are conditional'
+  );
+  assert(
+    component.includes("addEventListener('click'") && component.includes('page-jump-input'),
+    'pagination.js: handles click + jump input'
+  );
+
+  const indexPage = read('src/pages/index.page.js');
+  assert(
+    indexPage.includes('BlogPagination.create') && !indexPage.includes('function renderPagination'),
+    'index.page.js: uses shared pagination (no private implementation)'
+  );
+
+  const categoryPage = read('src/pages/category.page.js');
+  assert(
+    categoryPage.includes('BlogPagination.create') && categoryPage.includes("next.set('page'"),
+    'category.page.js: uses shared pagination and syncs page in URL'
+  );
+
+  const categoryHtml = read('src/pages/category.html');
+  assert(
+    categoryHtml.includes('id="category-pagination"') && categoryHtml.includes('client/pagination.js'),
+    'category.html: pagination container + client script'
+  );
+  assert(read('src/pages/index.html').includes('client/pagination.js'), 'index.html: loads pagination client');
+
+  const zh = JSON.parse(read('res/locales/zh.json'));
+  const en = JSON.parse(read('res/locales/en.json'));
+  assert(
+    ['firstPage', 'lastPage', 'pagination'].every((k) =>
+      typeof zh.ui?.[k] === 'string' && zh.ui[k] && typeof en.ui?.[k] === 'string' && en.ui[k]),
+    'locales: pagination keys exist in zh/en'
+  );
+  assert(!zh.index?.pagination && !en.index?.pagination, 'locales: legacy index.pagination removed');
+}
+
+// ── Test: 文章体验（懒加载 / 图片灯箱 / 分类目录 / 消毒语义）──
+function testPostExperience() {
+  console.log('\n[Post Experience]');
+  const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+
+  // 懒加载：注入 + 幂等
+  const { lazyImages } = require('./src/kernel/html-transform');
+  assert(lazyImages('<p><img src="a.png"></p>').includes('loading="lazy"'), 'lazyImages: injects loading');
+  assert(
+    (lazyImages('<img loading="eager" src="a.png">').match(/loading=/g) || []).length === 1,
+    'lazyImages: idempotent (single loading attribute)'
+  );
+
+  // 灯箱组件契约
+  const lightbox = read('src/client/lightbox.js');
+  assert(
+    lightbox.includes('BlogLightbox') && lightbox.includes("closest('a')"),
+    'lightbox: skips images wrapped in links'
+  );
+  assert(
+    lightbox.includes("event.key === 'Escape'") && lightbox.includes('ArrowLeft') && lightbox.includes('ArrowRight'),
+    'lightbox: ESC + arrow navigation'
+  );
+
+  const postHtml = read('src/pages/post.html');
+  assert(
+    postHtml.includes('client/lightbox.js') && postHtml.includes("BlogLightbox.attach('#post-body')"),
+    'post.html: lightbox client + attach'
+  );
+  assert(
+    read('src/pages/page.html').includes('client/lightbox.js') &&
+      read('src/pages/page.html').includes("BlogLightbox.attach('#page-content')"),
+    'page.html: lightbox client + attach'
+  );
+  assert(read('src/plugins/static-copy.js').includes('src/client/lightbox.js'), 'build: copies lightbox client');
+
+  // 分类目录入口
+  assert(
+    postHtml.includes('post-category-entry') && postHtml.includes('ui.categoryDirectory'),
+    'post.html: category directory entry'
+  );
+
+  // 消毒语义：与 page.html 一致 fail-closed（不再回退裸 post.content）
+  assert(
+    postHtml.includes('page.sanitizeUnavailable') && !postHtml.includes(': post.content'),
+    'post.html: sanitizer fail-closed (no raw fallback)'
+  );
+}
+
 // ── Test: Build ──────────────────────────────────────────
 // 失败（构建异常或 dist 结构缺失）由 runBuildTest 统一诊断并触发熔断。
 function testBuild() {
@@ -130,7 +229,7 @@ function testBuild() {
     'site-config.json', 'content-index.json', 'pathmap.json',
     'feed.xml', 'sitemap.xml', 'search-index.json', 'favicon.ico',
     'client/core.js', 'client/nav.js', 'client/render.js', 'client/ui.js',
-    'client/i18n.js', 'client/blog.js',
+    'client/i18n.js', 'client/blog.js', 'client/pagination.js', 'client/lightbox.js',
     'locales/zh.json', 'locales/en.json',
     'vendor/marked.min.js', 'vendor/lunr.min.js',
     'themes/graphite/theme.css', 'themes/aurora/theme.css',
@@ -852,6 +951,8 @@ async function main() {
     if (!runBuildTest('Build', testBuild)) { printSummary(); return; }
 
     testAuditHardening();
+    testPaginationComponent();
+    testPostExperience();
     testLocales();
     testConfig();
     testConfigValidation();

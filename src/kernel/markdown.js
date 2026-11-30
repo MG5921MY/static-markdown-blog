@@ -1,4 +1,5 @@
 const { marked } = require('../../res/vendor/marked.min.js');
+const { lazyImages } = require('./html-transform');
 
 // 默认禁用原始 HTML，防止 <script> 等注入
 // 可通过 security.markdownHtmlFilter: false 关闭
@@ -19,9 +20,9 @@ function renderMarkdown(body, options = {}) {
     const result = marked(body, { gfm: true, breaks: true });
     // 恢复默认过滤
     marked.use({ renderer: defaultRenderer });
-    return result;
+    return lazyImages(result);
   }
-  return marked(body, { gfm: true, breaks: true });
+  return lazyImages(marked(body, { gfm: true, breaks: true }));
 }
 
 module.exports = { renderMarkdown };

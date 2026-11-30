@@ -23,6 +23,7 @@
   let currentPosts = [];
   let currentPage = 1;
   let searchTimeout = null;
+  let pager = null;
 
   function escapeRegExp(text) {
     return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -182,39 +183,6 @@
     );
   }
 
-  function renderPagination(totalItems, page) {
-    if (!paginationEl) return;
-    const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
-    if (totalItems === 0 || totalPages <= 1) {
-      paginationEl.innerHTML = '';
-      paginationEl.style.display = 'none';
-      return;
-    }
-
-    const safePage = Math.min(Math.max(1, page), totalPages);
-    const buttons = [];
-    buttons.push(`<button class="page-btn" data-page="${safePage - 1}" ${safePage === 1 ? 'disabled' : ''}>${Blog.t ? Blog.t('ui.prevPage') : '上一页'}</button>`);
-
-    // 页码窗口大小（display.paginationWindow，钳制 3-9）
-    const windowRaw = Number(Blog.config?.display?.paginationWindow);
-    const windowSize = Number.isFinite(windowRaw) ? Math.max(3, Math.min(9, Math.round(windowRaw))) : 5;
-    const start = Math.max(1, safePage - Math.floor(windowSize / 2));
-    const end = Math.min(totalPages, start + windowSize - 1);
-    const normalizedStart = Math.max(1, end - windowSize + 1);
-    for (let i = normalizedStart; i <= end; i += 1) {
-      buttons.push(`<button class="page-btn ${i === safePage ? 'active' : ''}" data-page="${i}">${i}</button>`);
-    }
-    buttons.push(`<button class="page-btn" data-page="${safePage + 1}" ${safePage === totalPages ? 'disabled' : ''}>${Blog.t ? Blog.t('ui.nextPage') : '下一页'}</button>`);
-
-    // 页码跳转：输入框 + 跳转按钮（回车同样触发），多页时始终展示
-    const jumpLabel = Blog.t ? Blog.t('ui.jumpToPage') : '页码';
-    const jumpGo = Blog.t ? Blog.t('ui.jumpGo') : '跳转';
-    const jumpHtml = `<span class="page-jump"><input type="number" class="page-jump-input" min="1" max="${totalPages}" inputmode="numeric" placeholder="${jumpLabel}" aria-label="${jumpLabel}" /><button type="button" class="page-btn page-jump-btn">${jumpGo}</button></span>`;
-
-    paginationEl.innerHTML = `<span class="page-info">${Blog.t ? Blog.t('index.pagination', { current: safePage, total: totalPages, count: totalItems }) : `第 ${safePage} / ${totalPages} 页，共 ${totalItems} 篇`}</span>${buttons.join('')}${jumpHtml}`;
-    paginationEl.style.display = 'flex';
-  }
-
   /**
    * 分页跳转统一入口：按钮 / 页码 / 输入框跳转都经由此处，
    * 边界钳制由 renderPosts 内部完成（非数字输入忽略）。
@@ -280,7 +248,7 @@
           ? `<div class="empty-state"><p>${Blog.t ? Blog.t('index.noSearchResults') : '没有找到匹配的文章。'}</p></div>`
           : `<div class="empty-state"><p>${Blog.t ? Blog.t('index.noPostsInDir') : '当前目录下还没有文章。'}</p></div>`;
       }
-      renderPagination(0, 1);
+      pager?.render(0, 1);
       syncUrlState(1);
       return;
     }
@@ -294,7 +262,7 @@
       }).join('');
     }
 
-    renderPagination(postList.length, currentPage);
+    pager?.render(postList.length, currentPage);
     Blog.setupCardAnimations();
     syncUrlState(currentPage);
   }
@@ -475,32 +443,6 @@
       });
     }
 
-    if (paginationEl) {
-      paginationEl.addEventListener('click', (event) => {
-        // 跳转按钮：读取相邻输入框的页码
-        const jumpBtn = event.target.closest('.page-jump-btn');
-        if (jumpBtn) {
-          const input = paginationEl.querySelector('.page-jump-input');
-          goToPage(Number(input ? input.value : ''));
-          return;
-        }
-        const btn = event.target.closest('.page-btn');
-        if (!btn || btn.disabled) return;
-        const page = Number(btn.dataset.page || '1');
-        if (!Number.isFinite(page) || page < 1) return;
-        goToPage(page);
-      });
-
-      // 输入框回车跳转（与点击跳转按钮同一入口）
-      paginationEl.addEventListener('keydown', (event) => {
-        if (event.key !== 'Enter') return;
-        const input = event.target.closest('.page-jump-input');
-        if (!input) return;
-        event.preventDefault();
-        goToPage(Number(input.value));
-      });
-    }
-
     // 标签筛选清除（指示器为动态创建，使用文档级委托）
     document.addEventListener('click', (event) => {
       const clearBtn = event.target.closest('.tag-filter-clear');
@@ -537,6 +479,12 @@
       if (filterEl) filterEl.innerHTML = Blog.renderCategoryFilter();
       posts = Blog.getAllPosts();
       pageSize = Math.max(1, parseInt(Blog.config?.display?.postsPerPage, 10) || 10);
+      pager = BlogPagination.create({
+        el: paginationEl,
+        pageSize,
+        windowSize: Blog.config?.display?.paginationWindow,
+        onGo: goToPage
+      });
 
       if (loadingEl) loadingEl.style.display = 'none';
       if (posts.length === 0) {

@@ -73,6 +73,10 @@
             <span class="post-nav-title" id="post-nav-next-title"></span>
           </a>
         </nav>
+        <a class="post-category-entry" id="post-category-entry" href="#" style="display: none;">
+          <span aria-hidden="true">☰</span>
+          <span data-i18n="ui.categoryDirectory">查看分类目录</span>
+        </a>
       </article>
 
       <div id="comments" class="comments-section" style="display: none;"></div>
@@ -100,8 +104,9 @@
   <script src="./client/core.js"></script>
   <script src="./client/nav.js"></script>
   <script src="./client/render.js"></script>
-  <script src="./client/ui.js"></script>
-  <script src="./client/blog.js"></script>
+<script src="./client/ui.js"></script>
+<script src="./client/lightbox.js"></script>
+<script src="./client/blog.js"></script>
   <script src="./client/auth.js"></script>
   <script>
     (async function() {
@@ -160,6 +165,13 @@
           const breadcrumbTitle = document.getElementById('post-breadcrumb-title');
           if (breadcrumbTitle) breadcrumbTitle.textContent = post.title;
 
+          // 分类目录入口（连载 / 合集场景：阅读完成后一键回目录）
+          const categoryEntry = document.getElementById('post-category-entry');
+          if (categoryEntry && post.category) {
+            categoryEntry.href = Blog.resolvePageUrl('category.html', { id: post.category });
+            categoryEntry.style.display = 'inline-flex';
+          }
+
           document.getElementById('post-category').textContent = `${post.categoryIcon || ''} ${post.categoryName}`;
           document.getElementById('post-date').textContent = Blog.formatDate(post.date);
           document.getElementById('post-title').textContent = post.title;
@@ -169,8 +181,12 @@
           ).join('');
 
           if (post.rendered) {
-            const safe = typeof DOMPurify !== 'undefined' ? DOMPurify.sanitize(post.content) : post.content;
-            document.getElementById('post-body').innerHTML = safe;
+            // 与 page.html 同语义：默认必须消毒；消毒器缺失时 fail-closed
+            if (typeof DOMPurify === 'undefined') {
+              Blog.showPageError(loadingEl, errorEl, errorDetail, Blog.t('page.sanitizeUnavailable') || 'Sanitizer unavailable; content not rendered.');
+              return;
+            }
+            document.getElementById('post-body').innerHTML = DOMPurify.sanitize(post.content);
           } else {
             document.getElementById('post-body').innerHTML = Blog.renderMarkdown(post.content);
           }
@@ -205,6 +221,8 @@
 
           Blog.addLineNumbers(document.getElementById('post-body'));
           Blog.generateTOC();
+          // 正文图片灯箱（内容已渲染；链接包裹的图片保留链接语义）
+          if (window.BlogLightbox) BlogLightbox.attach('#post-body');
 
           // 阅读时长（可通过 features.readingTime 关闭或调整速度）
           const readingCfg = Blog.config?.features?.readingTime || {};

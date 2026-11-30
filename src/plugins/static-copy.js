@@ -18,6 +18,8 @@ const STATIC_FILES = [
   { src: 'src/client/nav.js', dest: 'client/nav.js' },
   { src: 'src/client/render.js', dest: 'client/render.js' },
   { src: 'src/client/ui.js', dest: 'client/ui.js' },
+  { src: 'src/client/pagination.js', dest: 'client/pagination.js' },
+  { src: 'src/client/lightbox.js', dest: 'client/lightbox.js' },
   { src: 'src/client/i18n.js', dest: 'client/i18n.js' },
   { src: 'src/client/blog.js', dest: 'client/blog.js' },
   { src: 'src/client/auth.js', dest: 'client/auth.js' },

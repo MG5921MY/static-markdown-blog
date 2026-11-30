@@ -1146,6 +1146,13 @@ a.post-category:hover {
   gap: var(--space-xs);
 }
 
+/* 窄屏：跳页输入让位于翻页与首/末页按钮（避免分页行拥挤） */
+@media (max-width: 480px) {
+  .page-jump {
+    display: none;
+  }
+}
+
 .page-jump-input {
   width: 72px;
   padding: 8px 10px;
@@ -1402,6 +1409,24 @@ a.post-category:hover {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* 文章页：分类目录入口（上下篇下方，阅读完成后回目录） */
+.post-category-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-top: var(--space-lg);
+  font-size: var(--text-xs);
+  font-family: var(--font-mono);
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.post-category-entry:hover {
+  color: var(--accent);
 }
 
 /* ── Comments Section ─────────────────────────────────── */
@@ -3149,7 +3174,7 @@ mark {
   .nav-toggle,
   .nav-overlay,
   .lightbox,
-  #posts-pagination {
+  .posts-pagination {
     display: none !important;
   }
 

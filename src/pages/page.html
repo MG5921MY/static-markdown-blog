@@ -100,8 +100,9 @@
   <script src="./client/core.js"></script>
   <script src="./client/nav.js"></script>
   <script src="./client/render.js"></script>
-  <script src="./client/ui.js"></script>
-  <script src="./client/blog.js"></script>
+<script src="./client/ui.js"></script>
+<script src="./client/lightbox.js"></script>
+<script src="./client/blog.js"></script>
   <script src="./client/auth.js"></script>
   <script>
     /**
@@ -159,6 +160,9 @@
             } else {
               document.getElementById('page-content').innerHTML = Blog.renderMarkdown(page.content || '');
             }
+
+            // 图片灯箱（markdown 内容区；链接包裹的图片保留链接语义）
+            if (window.BlogLightbox) BlogLightbox.attach('#page-content');
 
             // 将预渲染的 mermaid 代码块转换为占位符（构建时没有 mermaid）
             window._mermaidBlocks = window._mermaidBlocks || [];
