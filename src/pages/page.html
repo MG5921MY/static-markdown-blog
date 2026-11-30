@@ -164,6 +164,9 @@
             // 图片灯箱（markdown 内容区；链接包裹的图片保留链接语义）
             if (window.BlogLightbox) BlogLightbox.attach('#page-content');
 
+            // SSG 内容补充公式渲染（构建期不提取公式）
+            Blog.renderMathInContent(document.getElementById('page-content'));
+
             // 将预渲染的 mermaid 代码块转换为占位符（构建时没有 mermaid）
             window._mermaidBlocks = window._mermaidBlocks || [];
             document.querySelectorAll('#page-content pre > code.language-mermaid').forEach((el) => {

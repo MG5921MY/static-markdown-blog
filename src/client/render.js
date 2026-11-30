@@ -115,6 +115,73 @@ window.BlogRender = {
     return this.escapeHtml(content).replace(/\n/g, '<br>');
   },
 
+  /**
+   * 对已渲染内容（SSG / 预渲染 HTML）补充公式渲染。
+   *
+   * 背景：renderMarkdown 只在动态渲染时提取 $...$ / $$...$$；
+   * 构建期渲染的文章（post.rendered）不经过该路径，公式会以纯文本保留。
+   * 本方法遍历文本节点（跳过 code/pre/script/style），将公式替换为占位符
+   * 并入 _pendingMath 队列，复用同一套 KaTeX 渲染管线（路径单一、幂等）。
+   *
+   * @param {HTMLElement|null} root - 内容容器
+   */
+  renderMathInContent(root) {
+    if (!root || typeof document === 'undefined') return;
+
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        const parent = node.parentElement;
+        if (!parent) return NodeFilter.FILTER_REJECT;
+        if (/^(SCRIPT|STYLE|CODE|PRE|TEXTAREA)$/.test(parent.tagName)) return NodeFilter.FILTER_REJECT;
+        return node.nodeValue.includes('$') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+      }
+    });
+
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+
+    this._pendingMath = this._pendingMath || [];
+    let added = 0;
+
+    nodes.forEach((node) => {
+      const text = node.nodeValue;
+      const regex = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g;
+      const fragment = document.createDocumentFragment();
+      let lastIndex = 0;
+      let match;
+
+      while ((match = regex.exec(text)) !== null) {
+        if (match.index > lastIndex) {
+          fragment.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+        }
+
+        const display = match[1] !== undefined;
+        const tex = (display ? match[1] : match[2]).trim();
+        if (tex) {
+          const idx = this._pendingMath.length;
+          this._pendingMath.push({ tex, display });
+          const span = document.createElement('span');
+          span.setAttribute(display ? 'data-math-block' : 'data-math-inline', String(idx));
+          fragment.appendChild(span);
+          added += 1;
+        } else {
+          fragment.appendChild(document.createTextNode(match[0]));
+        }
+
+        lastIndex = regex.lastIndex;
+      }
+
+      // 未匹配到公式：保留原文本节点
+      if (lastIndex === 0) return;
+      if (lastIndex < text.length) {
+        fragment.appendChild(document.createTextNode(text.slice(lastIndex)));
+      }
+      node.replaceWith(fragment);
+    });
+
+    if (added > 0) this._scheduleMathRender();
+  },
+
   _scheduleMathRender() {
     if (this._mathScheduled) return;
     this._mathScheduled = true;
@@ -177,7 +244,9 @@ window.BlogRender = {
         mermaid.initialize({
           startOnLoad: false,
           theme: document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'default',
-          securityLevel: 'strict'
+          securityLevel: 'strict',
+          // 渲染失败由本模块 catch 回退为代码块；禁止 mermaid 再插入错误弹层
+          suppressErrorRendering: true
         });
       } catch (_) {
         // CDN 加载失败，显示原始代码

@@ -235,7 +235,7 @@ blog serve
 ```
 
 指定版本：将 URL 中 `latest/download/static-markdown-blog.tgz` 替换为
-`download/v1.5.0/static-markdown-blog-1.5.0.tgz`。
+`download/v1.5.1/static-markdown-blog-1.5.1.tgz`。
 
 ### npm（开发中）
 

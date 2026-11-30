@@ -195,7 +195,7 @@ blog serve
 
 For a specific version, replace
 `latest/download/static-markdown-blog.tgz` with
-`download/v1.5.0/static-markdown-blog-1.5.0.tgz`.
+`download/v1.5.1/static-markdown-blog-1.5.1.tgz`.
 
 ### npm (in development)
 

@@ -221,6 +221,8 @@
 
           Blog.addLineNumbers(document.getElementById('post-body'));
           Blog.generateTOC();
+          // SSG 内容补充公式渲染（构建期不提取公式）
+          Blog.renderMathInContent(document.getElementById('post-body'));
           // 正文图片灯箱（内容已渲染；链接包裹的图片保留链接语义）
           if (window.BlogLightbox) BlogLightbox.attach('#post-body');
 
